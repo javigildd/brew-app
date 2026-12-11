@@ -1,6 +1,6 @@
 # ☕ Brew
 
-A personal coffee journal. Snap a photo of a coffee bag → AI reads the roaster,
+A personal coffee journal. Snap a photo of a coffee bag (front and back) → AI reads the roaster,
 origin, process, tasting notes, roast level/purpose, etc. → save it, rate it,
 log the drinks you make and the recipes you use, and see which kinds of coffee
 you like most.
@@ -62,9 +62,10 @@ Open http://localhost:3000, enter your `BREW_PASSWORD`, and start adding coffees
 
 ## How it works
 
-- **Photo → data:** `/api/extract` resizes the image, sends it to Claude with a
-  forced `save_coffee_data` tool (strict JSON schema), and returns structured
-  fields. Prompt caching is set on the system prompt + tool schema. You review &
+- **Photo → data:** `/api/extract` takes up to two photos of the same bag
+  (typically front + back), sends them together to Claude with a forced
+  `save_coffee_data` tool (strict JSON schema), and returns one merged set of
+  structured fields. Prompt caching is set on the system prompt + tool schema. You review &
   edit everything before saving — nothing is auto-committed.
 - **Auth:** `src/middleware.ts` checks a signed, expiring session cookie on every
   route (HMAC-SHA256 via Web Crypto). `/login` posts the password to
@@ -75,7 +76,7 @@ Open http://localhost:3000, enter your `BREW_PASSWORD`, and start adding coffees
 
 ## Data model
 
-- **coffees** — one row per bag (all the bag data + overall rating, like, comments, photo).
+- **coffees** — one row per bag (all the bag data + overall rating, like, comments, cover photo + optional second photo).
 - **recipes** — reusable brew recipes (dose in → liquid out, ratio, milk ml + type, ice, grind/temp/time), optionally tied to a coffee.
 - **brews** — each drink you made: drink type, like/dislike, optional rating + notes, linked to a coffee and optionally a recipe.
 

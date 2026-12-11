@@ -49,9 +49,10 @@ export interface ExtractedCoffee {
   weight_grams: number | null;
 }
 
-const SYSTEM_PROMPT = `You are an expert specialty-coffee assistant. You read a photo of a coffee bag/package and extract the printed information into structured fields.
+const SYSTEM_PROMPT = `You are an expert specialty-coffee assistant. You read one or more photos of the SAME coffee bag/package (for example the front and the back) and extract the printed information into structured fields.
 
 Rules:
+- When several photos are given, combine the information from all of them into one result: a field printed on any side counts. If two photos disagree, prefer the more specific or more legible printing.
 - Only use information that is actually visible on the package. Do NOT invent or guess.
 - If a field is not present, return null for it (or an empty array for tasting_notes).
 - Keep brand names, coffee names, origins and producer names exactly as printed (do not translate them).
@@ -175,11 +176,42 @@ const schema = z.object({
     }),
 });
 
-export async function extractCoffeeFromImage(
-  base64Data: string,
-  mediaType: ImageMediaType,
+export interface ImageInput {
+  base64: string; // raw base64, no data: prefix
+  mediaType: ImageMediaType;
+}
+
+// Up to this many photos of the same bag are read together (front + back).
+export const MAX_IMAGES = 2;
+
+export async function extractCoffeeFromImages(
+  images: ImageInput[],
   apiKey?: string | null,
 ): Promise<ExtractedCoffee> {
+  if (images.length === 0) throw new Error("No images provided");
+  if (images.length > MAX_IMAGES) {
+    throw new Error(`Too many images (max ${MAX_IMAGES})`);
+  }
+  const content: Anthropic.ContentBlockParam[] = [
+    ...images.map(
+      (img): Anthropic.ImageBlockParam => ({
+        type: "image",
+        source: {
+          type: "base64",
+          media_type: img.mediaType,
+          data: img.base64,
+        },
+      }),
+    ),
+    {
+      type: "text",
+      text:
+        images.length > 1
+          ? `These ${images.length} photos show the same coffee package (different sides). Extract the coffee data combining all of them.`
+          : "Extract the coffee data from this package photo.",
+    },
+  ];
+
   const response = await clientFor(apiKey).messages.create({
     model: MODEL,
     max_tokens: 1024,
@@ -192,21 +224,7 @@ export async function extractCoffeeFromImage(
     ],
     tools: [tool],
     tool_choice: { type: "tool", name: "save_coffee_data" },
-    messages: [
-      {
-        role: "user",
-        content: [
-          {
-            type: "image",
-            source: { type: "base64", media_type: mediaType, data: base64Data },
-          },
-          {
-            type: "text",
-            text: "Extract the coffee data from this package photo.",
-          },
-        ],
-      },
-    ],
+    messages: [{ role: "user", content }],
   });
 
   const toolUse = response.content.find(

@@ -21,3 +21,11 @@ export function getSupabase(): SupabaseClient {
 }
 
 export const PHOTO_BUCKET = "coffee-photos";
+
+// Storage object path from a public URL in the photo bucket (null if it
+// does not point into our bucket).
+export function photoPathFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const path = url.split(`/${PHOTO_BUCKET}/`)[1];
+  return path ? decodeURIComponent(path) : null;
+}

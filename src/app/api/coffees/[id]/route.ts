@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSupabase, PHOTO_BUCKET } from "@/lib/supabase";
+import { getSupabase, PHOTO_BUCKET, photoPathFromUrl } from "@/lib/supabase";
 import { coffeePatch } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -60,21 +60,18 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   const { id } = await params;
   const supabase = getSupabase();
 
-  // Remove the bag photo from Storage so it isn't orphaned (DB cascade only
-  // covers rows, not storage objects).
+  // Remove the bag photos from Storage so they aren't orphaned (DB cascade
+  // only covers rows, not storage objects).
   const { data: existing } = await supabase
     .from("coffees")
-    .select("photo_url")
+    .select("photo_url, photo_url_2")
     .eq("id", id)
     .single();
-  const photoUrl: string | null = existing?.photo_url ?? null;
-  if (photoUrl) {
-    const path = photoUrl.split(`/${PHOTO_BUCKET}/`)[1];
-    if (path) {
-      await supabase.storage
-        .from(PHOTO_BUCKET)
-        .remove([decodeURIComponent(path)]);
-    }
+  const paths = [existing?.photo_url, existing?.photo_url_2]
+    .map((u) => photoPathFromUrl(u))
+    .filter((p): p is string => !!p);
+  if (paths.length) {
+    await supabase.storage.from(PHOTO_BUCKET).remove(paths);
   }
 
   const { error } = await supabase.from("coffees").delete().eq("id", id);

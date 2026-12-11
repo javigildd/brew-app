@@ -37,6 +37,15 @@ import type {
 } from "@/lib/types";
 import type { BrewInput, RecipeInput } from "@/lib/validation";
 
+type PhotoSlot = { slot: 1 | 2; url: string };
+// Photos on a coffee, keeping the column slot so rotate knows what to touch.
+function photosOf(c: Coffee): PhotoSlot[] {
+  const out: PhotoSlot[] = [];
+  if (c.photo_url) out.push({ slot: 1, url: c.photo_url });
+  if (c.photo_url_2) out.push({ slot: 2, url: c.photo_url_2 });
+  return out;
+}
+
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === "") return null;
   return (
@@ -63,6 +72,12 @@ export default function CoffeeDetailPage() {
   const [rotating, setRotating] = useState(false);
   const [hopperBusy, setHopperBusy] = useState(false);
   const [showPhoto, setShowPhoto] = useState(false);
+  // Index into photosOf(coffee) of the photo currently displayed.
+  const [activePhoto, setActivePhoto] = useState(0);
+  // Back to the cover photo when navigating to another coffee.
+  useEffect(() => {
+    setActivePhoto(0);
+  }, [id]);
 
   // Close the full-size photo with Escape.
   useEffect(() => {
@@ -75,10 +90,12 @@ export default function CoffeeDetailPage() {
   }, [showPhoto]);
 
   const rotatePhoto = async () => {
-    if (rotating) return;
+    if (rotating || !data) return;
+    const slot = photosOf(data.coffee)[activePhoto]?.slot;
+    if (!slot) return;
     setRotating(true);
     try {
-      await apiSend(`/api/coffees/${id}/rotate`, "POST");
+      await apiSend(`/api/coffees/${id}/rotate`, "POST", { slot });
       mutate();
     } finally {
       setRotating(false);
@@ -107,6 +124,11 @@ export default function CoffeeDetailPage() {
   }
 
   const { coffee, brews, recipes } = data;
+  const photos = photosOf(coffee);
+  const photo: PhotoSlot | null =
+    photos[Math.min(activePhoto, photos.length - 1)] ?? null;
+  const photoLabel = (p: PhotoSlot) =>
+    p.slot === 1 ? t("photo_front") : t("photo_back");
   const country = coffeeCountry(coffee);
   const region = coffeeRegion(coffee);
 
@@ -194,16 +216,38 @@ export default function CoffeeDetailPage() {
         {/* Header — left column on desktop */}
         <div className="lg:sticky lg:top-6">
           <div className="card overflow-hidden">
-        {coffee.photo_url ? (
+        {photo ? (
           <div className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={coffee.photo_url}
+              src={photo.url}
               alt={coffee.name ?? "coffee"}
               title={t("view_photo")}
               onClick={() => setShowPhoto(true)}
               className="max-h-72 w-full cursor-zoom-in object-cover"
             />
+            {photos.length > 1 ? (
+              <div className="absolute bottom-2 left-2 flex gap-1.5">
+                {photos.map((p, i) => (
+                  <button
+                    key={p.slot}
+                    type="button"
+                    onClick={() => setActivePhoto(i)}
+                    title={photoLabel(p)}
+                    aria-label={photoLabel(p)}
+                    aria-pressed={p.slot === photo.slot}
+                    className={`h-10 w-10 overflow-hidden rounded-md border bg-surface/85 backdrop-blur transition ${
+                      p.slot === photo.slot
+                        ? "border-accent ring-2 ring-accent/40"
+                        : "border-crema opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.url} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <button
               onClick={rotatePhoto}
               disabled={rotating}
@@ -441,9 +485,11 @@ export default function CoffeeDetailPage() {
       </div>
 
       {/* Full-size photo overlay */}
-      {showPhoto && coffee.photo_url ? (
+      {showPhoto && photo ? (
         <div
-          className="fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/85 p-4 backdrop-blur-sm animate-fade-in"
+          className={`fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/85 p-4 backdrop-blur-sm animate-fade-in ${
+            photos.length > 1 ? "pb-24" : ""
+          }`}
           onClick={() => setShowPhoto(false)}
           role="dialog"
           aria-modal="true"
@@ -456,10 +502,35 @@ export default function CoffeeDetailPage() {
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={coffee.photo_url}
+            src={photo.url}
             alt={coffee.name ?? "coffee"}
             className="max-h-full max-w-full rounded-lg object-contain shadow-pop"
           />
+          {photos.length > 1 ? (
+            <div
+              className="absolute bottom-6 left-1/2 flex -translate-x-1/2 gap-2"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {photos.map((p, i) => (
+                <button
+                  key={p.slot}
+                  type="button"
+                  onClick={() => setActivePhoto(i)}
+                  title={photoLabel(p)}
+                  aria-label={photoLabel(p)}
+                  aria-pressed={p.slot === photo.slot}
+                  className={`h-12 w-12 cursor-pointer overflow-hidden rounded-md border-2 transition ${
+                    p.slot === photo.slot
+                      ? "border-white"
+                      : "border-white/30 opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.url} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </AppShell>

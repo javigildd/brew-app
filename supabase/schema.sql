@@ -27,7 +27,8 @@ create table if not exists public.coffees (
   weight_grams    integer,
   price           numeric(10,2),
   currency        text default 'EUR',
-  photo_url       text,
+  photo_url       text,                                  -- cover photo (front of the bag)
+  photo_url_2     text,                                  -- optional second photo (e.g. back of the bag)
   rating          smallint,                              -- overall 1..5 (nullable)
   liked           boolean,                               -- legacy thumbs (use verdict)
   verdict         smallint,                              -- 1 liked / 0 neutral / -1 disliked / null
@@ -35,8 +36,9 @@ create table if not exists public.coffees (
   in_hopper       boolean not null default false         -- currently loaded in the grinder hopper (at most one)
 );
 
--- Migration for databases created before in_hopper existed.
+-- Migrations for databases created before these columns existed.
 alter table public.coffees add column if not exists in_hopper boolean not null default false;
+alter table public.coffees add column if not exists photo_url_2 text;
 
 -- ── Recipes: how to brew (reusable, optionally tied to a coffee) ──
 create table if not exists public.recipes (

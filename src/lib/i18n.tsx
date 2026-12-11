@@ -74,6 +74,8 @@ const DICT: Dict = {
   hopper_set: { es: "Poner en la tolva", en: "Put in the hopper" },
   rotate_photo: { es: "Girar foto", en: "Rotate photo" },
   view_photo: { es: "Ver foto completa", en: "View full photo" },
+  photo_front: { es: "Frente", en: "Front" },
+  photo_back: { es: "Reverso", en: "Back" },
 
   // add flow
   add_title: { es: "Añadir café", en: "Add coffee" },
@@ -88,6 +90,12 @@ const DICT: Dict = {
     en: "Reading the bag with AI…",
   },
   add_extract_again: { es: "Volver a leer", en: "Read again" },
+  add_add_front: { es: "Añadir frente", en: "Add front" },
+  add_add_back: { es: "Añadir reverso", en: "Add back" },
+  add_second_hint: {
+    es: "Añade también el reverso: la IA combinará la información de las dos fotos.",
+    en: "Add the back of the bag too: the AI will combine the details from both photos.",
+  },
   add_no_photo_note: {
     es: "También puedes rellenar los datos a mano.",
     en: "You can also fill in the details manually.",

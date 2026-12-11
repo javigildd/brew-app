@@ -25,7 +25,8 @@ export interface Coffee {
   weight_grams: number | null;
   price: number | null;
   currency: string | null;
-  photo_url: string | null;
+  photo_url: string | null; // cover photo (front)
+  photo_url_2: string | null; // optional second photo (e.g. back of the bag)
   rating: number | null;
   verdict: Verdict | null;
   comments: string | null;
